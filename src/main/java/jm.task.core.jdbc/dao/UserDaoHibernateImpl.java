@@ -22,12 +22,11 @@ public class UserDaoHibernateImpl extends Util implements UserDao {
     public void createUsersTable() {
         try (Session session = factory.openSession()) {
             Transaction transaction = session.beginTransaction();
-            String sql = "CREATE TABLE IF NOT EXISTS users " +
-                    "(id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, " +
+            String sql = "CREATE TABLE IF NOT EXISTS User " +
+                    "(id BIGINT AUTO_INCREMENT PRIMARY KEY, " +
                     "name VARCHAR(50) NOT NULL, lastName VARCHAR(50) NOT NULL, " +
                     "age TINYINT NOT NULL)";
-
-            session.createSQLQuery(sql).addEntity(User.class);
+            session.createSQLQuery(sql).addEntity(User.class).executeUpdate();
             transaction.commit();
         }
     }
@@ -35,7 +34,7 @@ public class UserDaoHibernateImpl extends Util implements UserDao {
     public void dropUsersTable() {
         try (Session session = factory.openSession()) {
             Transaction transaction = session.beginTransaction();
-            session.createQuery("Delete from User").executeUpdate();
+            session.createNativeQuery("DROP TABLE IF EXISTS User").executeUpdate();
             transaction.commit();
         }
     }
@@ -62,13 +61,8 @@ public class UserDaoHibernateImpl extends Util implements UserDao {
     public void removeUserById(long id) {
         Transaction transaction = null;
         try (Session session = factory.openSession()) {
-            User user = session.get(User.class, id);
             transaction = session.beginTransaction();
-            if (user != null) {
-                session.delete(user);
-            } else {
-                System.out.println("Пользователь с id = " + id + " не найден");
-            }
+            session.createQuery("DELETE FROM User WHERE id = :id").setParameter("id", id).executeUpdate();
             transaction.commit();
         } catch (Exception e) {
             if (transaction != null) {
@@ -81,7 +75,7 @@ public class UserDaoHibernateImpl extends Util implements UserDao {
     @Override
     public List<User> getAllUsers() {
         try (Session session = factory.openSession()) {
-            return session.createQuery("from User", User.class)
+            return session.createQuery("FROM User", User.class)
                     .setHint("javax.persistence.query.timeout", 299).list();
         }
     }
